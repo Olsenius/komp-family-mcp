@@ -5,9 +5,11 @@ reverse-engineered from the Android app `com.noisolation.ev1.release` **v2.20.0
 (build 632)**, a React Native app whose logic lives in `assets/index.android.bundle`
 (Hermes bytecode, version 98), decompiled with `hermes-dec`.
 
-Status: **statically derived**. Everything except what is marked "confirmed" still
-has to be checked against a real account (`go test -tags live`, read-only). Update
-this file when behaviour is confirmed or changes.
+Status: **statically derived**, partly confirmed. On 2026-12-29 the read-only live test
+(`task komp:live` in mcp-workspace) passed against a real production account: login,
+token refresh, the family list with its Komp screens, and the feed. Those parts are
+marked "confirmed" below; the rest, including every write call, is still derived from
+the app. Update this file when behaviour is confirmed or changes.
 
 ## Environments
 
@@ -41,6 +43,7 @@ POST {api}/auth/login
 ```
 
 The JWT's `sub` is the user id and `exp` its expiry; the app renews when `exp` has passed.
+Login with e-mail and password and the refresh call are **confirmed** (2026-12-29).
 
 ```
 POST {api}/auth/refresh
@@ -68,6 +71,7 @@ GET {api}/komp/families/{familyId} one family, with "komps"
 
 A family has `id`, `name` and `komps[]`; each Komp has `id`, `frame_id`, `name`,
 `status`, `product_code`, `software_version`. Stories are posted to a `frame_id`.
+**Confirmed** (2026-12-29): the server finds the families and their Komp screens.
 The shape of the list answer is not confirmed: the server accepts a bare list or a
 list under `families`, `items` or `data`, and reads each family in full when the
 list leaves out `komps`.
@@ -87,7 +91,8 @@ GET {stories}/families/{familyId}?offset=0&limit=25&enable_social_features=false
 A story has `id`, `frame_id`, `ttl`, `private`, `created_at`, `scheduled_at`,
 `expire_at`, `author` (`first_name`, `username`, `profile_picture`, `is_admin`) and
 `content` (`type`, `text`, `source`, …). Types: `image`, `image_with_text`,
-`message`. Media must be fetched with the Bearer token. The server shows only id,
+`message`. Media must be fetched with the Bearer token. The response shape
+(`offset`, `count`, `stories`) and the `image` type are **confirmed** (2026-12-29). The server shows only id,
 frame, type, text, the author's first name and the times: no media URLs.
 
 ## Posting

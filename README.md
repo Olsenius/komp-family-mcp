@@ -5,8 +5,8 @@ It reads the family feed and puts photos and messages on a Komp screen, using th
 same API as the Komp app.
 
 Komp has no public API: the endpoints come from the app and are described in
-[docs/api.md](docs/api.md). They have not all been confirmed against a real account
-yet.
+[docs/api.md](docs/api.md). Login, families and the feed are confirmed against a real
+account; posting and deleting are not yet.
 
 ## Tools
 
