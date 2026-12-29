@@ -4,6 +4,7 @@ import (
 	"encoding/base64"
 	"encoding/json"
 	"fmt"
+	"image"
 	"io"
 	"log/slog"
 	"net/http"
@@ -34,6 +35,8 @@ type upload struct {
 	ContentType string
 	Size        int
 	RequestID   string
+	Width       int // decoded size, 0 when the file is not an image
+	Height      int
 }
 
 type fakeKomp struct {
@@ -139,7 +142,7 @@ func (f *fakeKomp) serve(w http.ResponseWriter, r *http.Request) {
 				id = fmt.Sprintf("frame-%d", i)
 			}
 			komps = append(komps, map[string]any{"id": 7 + i, "frame_id": id, "name": "Stua", "status": "online",
-				"serial_number": "private-serial", "software_version": "1.2.3"})
+				"product_code": "ev2b", "serial_number": "private-serial", "software_version": "1.2.3"})
 		}
 		writeAny(w, 200, map[string]any{"id": testFamilyID, "name": "Bestemor", "komps": komps,
 			"users": []map[string]any{{"first_name": "Kari", "last_name": "private-lastname", "email": "private-email@example.test"}}})
@@ -170,6 +173,12 @@ func (f *fakeKomp) serve(w http.ResponseWriter, r *http.Request) {
 		if files := r.MultipartForm.File["file"]; len(files) == 1 {
 			fh := files[0]
 			u.Filename, u.ContentType, u.Size = fh.Filename, fh.Header.Get("Content-Type"), int(fh.Size)
+			if file, err := fh.Open(); err == nil {
+				if cfg, _, err := image.DecodeConfig(file); err == nil {
+					u.Width, u.Height = cfg.Width, cfg.Height
+				}
+				file.Close()
+			}
 		}
 		f.uploads = append(f.uploads, u)
 		writeAny(w, 201, map[string]any{"id": "story-new-image", "content": map[string]any{"source": "https://cdn.example.test/private-photo.jpg"}})

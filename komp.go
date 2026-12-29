@@ -314,6 +314,7 @@ type Komp struct {
 	FrameID string `json:"frame_id"`
 	Name    string `json:"name,omitempty"`
 	Status  string `json:"status,omitempty"`
+	Model   string `json:"model,omitempty"` // product_code, e.g. ev2b
 }
 
 // Family is a Komp family with its screens.
@@ -333,6 +334,7 @@ type rawFamily struct {
 		FrameID json.RawMessage `json:"frame_id"`
 		Name    string          `json:"name"`
 		Status  string          `json:"status"`
+		Product string          `json:"product_code"`
 	} `json:"komps"`
 }
 
@@ -343,7 +345,7 @@ func (r rawFamily) family() Family {
 		if id == "" {
 			id = idString(k.ID)
 		}
-		f.Komps = append(f.Komps, Komp{FrameID: id, Name: k.Name, Status: k.Status})
+		f.Komps = append(f.Komps, Komp{FrameID: id, Name: k.Name, Status: k.Status, Model: k.Product})
 	}
 	return f
 }
