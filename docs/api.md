@@ -112,10 +112,24 @@ The app crops every photo before upload, to the resolution of the screen model
 | `ev2b`, `ev3` | 1920 × 1080 |
 | unknown | 1280 × 1024 (the app's default) |
 
-`post_photo` does the same by default (`crop: center`: fill the screen, cut the
-edges), or `fit` (whole photo, black bars), or `none` (upload unchanged). It turns
-JPEGs upright from their EXIF orientation first and always uploads a JPEG (quality
-90). How a screen shows a photo of another size is not known.
+Screens other than `ev1` with software 3.0.0 or newer (the app's
+`supportsAspectRatios`, from `product_code` and `software_version`) let the sender
+choose **5:4, original or 16:9** when picking a photo. The user's `ev2b` supports it
+(confirmed 2026-12-29). What size the app sends for "original" is not known.
+
+`post_photo`'s `crop`:
+
+| `crop` | Result |
+|---|---|
+| `center` (default) | Cropped to the screen's own format, as above |
+| `16:9`, `5:4` | Cropped to 1920 × 1080 or 1280 × 1024; only on screens with aspect ratios |
+| `original` | The photo's own shape, at most 1920 on the long side, never enlarged (the server's choice); only on screens with aspect ratios |
+| `fit` | The whole photo in the screen's format, with black bars |
+| `none` | Uploaded unchanged |
+
+JPEGs are turned upright from their EXIF orientation first, and every prepared photo
+is a new JPEG (quality 90), so EXIF data such as GPS is not sent. `list_families`
+shows `model` and `aspect_ratios` for each screen.
 
 App defaults: `ttl` `172800` (seconds, 48 hours), `display_duration` `20` (seconds).
 The multipart photo form sends them as strings. The JSON message body must send them
