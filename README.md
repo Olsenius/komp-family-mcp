@@ -14,7 +14,7 @@ story are confirmed against a real account; photo upload is not yet.
 |---|---|
 | `list_families` | The families on the account and their Komp screens (`frame_id`). |
 | `get_feed` | The family feed, newest first: id, screen, type, text, author's first name and times. |
-| `post_photo` | Put a photo on a screen, from an https URL or base64, with an optional caption. |
+| `post_photo` | Put a photo on a screen, from an https URL or base64, with an optional caption. The photo is turned upright and cropped to the screen's resolution, like the app does (`crop`: `center`, `fit` or `none`). |
 | `post_message` | Put a text message on a screen. |
 | `delete_story` | Remove a photo or message. |
 

@@ -69,9 +69,11 @@ GET {api}/komp/-/families          the user's families
 GET {api}/komp/families/{familyId} one family, with "komps"
 ```
 
-A family has `id`, `name` and `komps[]`; each Komp has `id`, `frame_id`, `name`,
-`status`, `product_code`, `software_version`. Stories are posted to a `frame_id`.
-**Confirmed** (2026-12-29): the server finds the families and their Komp screens.
+A family has `id`, `name` and `komps[]`. **Confirmed** (2026-12-29): a Komp in the
+family answer has `id`, `product_code`, `serial_number`, `software_version`,
+`status`, `language` and `timezone`, and no `frame_id`; its `id` is the frame id that
+stories are posted to (the server reads `frame_id` when present, else `id`).
+`product_code` is the model: `ev1`, `ev2`, `ev2b` or `ev3`.
 The shape of the list answer is not confirmed: the server accepts a bare list or a
 list under `families`, `items` or `data`, and reads each family in full when the
 list leaves out `komps`.
@@ -98,6 +100,22 @@ on. With one screen that is the screen; with several, the caller must know it. T
 frame, type, text, the author's first name and the times: no media URLs.
 
 ## Posting
+
+### Photos are cropped to the screen
+
+The app crops every photo before upload, to the resolution of the screen model
+(`width`/`height` in its cropper, `aspectRatios` per model):
+
+| Model | Crop size |
+|---|---|
+| `ev1`, `ev2` | 1280 × 1024 |
+| `ev2b`, `ev3` | 1920 × 1080 |
+| unknown | 1280 × 1024 (the app's default) |
+
+`post_photo` does the same by default (`crop: center`: fill the screen, cut the
+edges), or `fit` (whole photo, black bars), or `none` (upload unchanged). It turns
+JPEGs upright from their EXIF orientation first and always uploads a JPEG (quality
+90). How a screen shows a photo of another size is not known.
 
 App defaults: `ttl` `172800` (seconds, 48 hours), `display_duration` `20` (seconds).
 The multipart photo form sends them as strings. The JSON message body must send them
