@@ -8,8 +8,8 @@ reverse-engineered from the Android app `com.noisolation.ev1.release` **v2.20.0
 Status: **statically derived**, partly confirmed. On 2026-12-29 the read-only live test
 (`task komp:live` in mcp-workspace) passed against a real production account: login,
 token refresh, the family list with its Komp screens, and the feed. Those parts are
-marked "confirmed" below; the rest, including every write call, is still derived from
-the app. Update this file when behaviour is confirmed or changes.
+marked "confirmed" below; posting a message and deleting a story were confirmed the
+same day with `task komp:live:write`. The rest is still derived from the app. Update this file when behaviour is confirmed or changes.
 
 ## Environments
 
@@ -88,9 +88,11 @@ GET {stories}/families/{familyId}?offset=0&limit=25&enable_social_features=false
 → {"offset": 0, "count": <total>, "stories": [...]}
 ```
 
-A story has `id`, `frame_id`, `ttl`, `private`, `created_at`, `scheduled_at`,
-`expire_at`, `author` (`first_name`, `username`, `profile_picture`, `is_admin`) and
-`content` (`type`, `text`, `source`, …). Types: `image`, `image_with_text`,
+A story has `id`, `type`, `private`, `display_duration`, `created_at`, `expire_at`,
+`deleted_by_admin`, `author` (`first_name`, `username`, `profile_picture`, `is_admin`)
+and `content` (`type`, `text`, `source`, …). **Confirmed** (2026-12-29): the family
+feed has **no `frame_id`** on its stories, so it does not say which screen a story is
+on. With one screen that is the screen; with several, the caller must know it. Types: `image`, `image_with_text`,
 `message`. Media must be fetched with the Bearer token. The response shape
 (`offset`, `count`, `stories`) and the `image` type are **confirmed** (2026-12-29). The server shows only id,
 frame, type, text, the author's first name and the times: no media URLs.
@@ -98,20 +100,23 @@ frame, type, text, the author's first name and the times: no media URLs.
 ## Posting
 
 App defaults: `ttl` `172800` (seconds, 48 hours), `display_duration` `20` (seconds).
-Both are sent as strings. The app sends a `Client-Request-ID` header (a UUID) with new
+The multipart photo form sends them as strings. The JSON message body must send them
+as **numbers**: strings are refused with HTTP 400 (`ttl` must be a number or
+`"infinity"`; confirmed 2026-12-29). The app sends a `Client-Request-ID` header (a UUID) with new
 stories.
 
 | Action | Method | Path | Body |
 |---|---|---|---|
 | Photo | `POST` | `{stories}/media/frame/{frameId}/image` | multipart: `file`, `type` (`image` or `image_with_text`), `ttl`, `display_duration`, and with a caption `text`, `text_color`, `background_color`, `text_position` (`top`, `center`, `bottom`) |
-| Message | `POST` | `{stories}/media/frame/{frameId}/message` | JSON: `type`, `text`, `ttl`, `private`, `display_duration`, `background_color`, `text_color` |
+| Message (**confirmed**) | `POST` | `{stories}/media/frame/{frameId}/message` | JSON: `type`, `text`, `ttl`, `private`, `display_duration`, `background_color`, `text_color` |
 | Edit | `PATCH` | `{stories}/stories/{storyId}/media/frame/{frameId}` | `type`, `background_color`, `display_duration`, `private`, `scheduled_at`, `text`, `text_color`, `text_position`, `ttl` |
-| Delete | `DELETE` | `{stories}/stories/{storyId}/media/frame/{frameId}` | – |
+| Delete | `DELETE` | `{stories}/media/frame/{frameId}/stories/{storyId}` (**confirmed**; the reverse order answers 404) | – |
 | Like / unlike | `POST` / `DELETE` | `{stories}/families/{familyId}/stories/{storyId}/likes` | – |
 | Comments | `GET` | `{stories}/families/{familyId}/stories/{storyId}/comments` | – |
 
-The app treats HTTP 200 and 409 on upload as done. The answer's shape is not
-confirmed; the server looks for `id` or `story.id` and otherwise says to check the feed.
+The app treats HTTP 200 and 409 on upload as done. For messages the server finds the
+story id in the answer (`id` or `story.id`; confirmed 2026-12-29). For photos the
+answer's shape is not confirmed, and the server otherwise says to check the feed.
 Whether `private` is accepted on photo uploads is not confirmed (the app sends it
 only with messages and edits).
 
