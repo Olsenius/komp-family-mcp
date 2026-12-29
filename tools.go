@@ -54,6 +54,7 @@ type photoIn struct {
 	Filename     string `json:"filename,omitempty" jsonschema:"file name to upload as (optional)"`
 	Text         string `json:"text,omitempty" jsonschema:"caption shown on the photo (optional)"`
 	TextPosition string `json:"text_position,omitempty" jsonschema:"where the caption goes: top, center or bottom (default bottom)"`
+	Crop         string `json:"crop,omitempty" jsonschema:"how the photo is fitted to the screen: center (default) fills the screen and cuts the edges, fit shows the whole photo with black bars, none uploads it unchanged"`
 }
 
 type messageIn struct {
@@ -66,6 +67,7 @@ type postOut struct {
 	FrameID string `json:"frame_id"`
 	StoryID string `json:"story_id,omitempty"`
 	Type    string `json:"type"`
+	Image   string `json:"image,omitempty"`
 	Note    string `json:"note,omitempty"`
 }
 
@@ -203,6 +205,10 @@ func newServer(a *app) *mcp.Server {
 				default:
 					return nil, postOut{}, errors.New("text_position must be top, center or bottom")
 				}
+				mode, err := cropMode(in.Crop)
+				if err != nil {
+					return nil, postOut{}, err
+				}
 				c, st, err := a.client()
 				if err != nil {
 					return nil, postOut{}, err
@@ -215,6 +221,10 @@ func newServer(a *app) *mcp.Server {
 				if err != nil {
 					return nil, postOut{}, err
 				}
+				size := screenFor(screenModel(ctx, c, frameID))
+				if img, err = prepareImage(img, mode, size); err != nil {
+					return nil, postOut{}, err
+				}
 				id, err := c.PostImage(ctx, frameID, img, opts)
 				if err != nil {
 					return nil, postOut{}, err
@@ -223,7 +233,12 @@ func newServer(a *app) *mcp.Server {
 				if opts.Text != "" {
 					typ = "image_with_text"
 				}
-				return nil, posted(frameID, id, typ), nil
+				out := posted(frameID, id, typ)
+				out.Image = mode
+				if mode != cropNone {
+					out.Image = size.String() + " JPEG, " + mode
+				}
+				return nil, out, nil
 			})
 
 		mcp.AddTool(s, &mcp.Tool{Name: "post_message", Description: "Put a text message on a Komp screen. Confirm with the user first.", Annotations: changes},
@@ -270,6 +285,23 @@ func newServer(a *app) *mcp.Server {
 			})
 	}
 	return s
+}
+
+// screenModel finds the model of a Komp screen, or "" when the families
+// cannot be read or the screen is not among them.
+func screenModel(ctx context.Context, c *client, frameID string) string {
+	families, err := c.Families(ctx)
+	if err != nil {
+		return ""
+	}
+	for _, f := range families {
+		for _, k := range f.Komps {
+			if k.FrameID == frameID {
+				return k.Model
+			}
+		}
+	}
+	return ""
 }
 
 func posted(frameID, storyID, typ string) postOut {

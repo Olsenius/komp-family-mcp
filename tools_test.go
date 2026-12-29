@@ -127,25 +127,36 @@ func TestWriteTools(t *testing.T) {
 	if msg := callTool(t, cs, "post_photo", map[string]any{"image_base64": "data:image/png;base64," + b64, "text": "Fra hytta", "text_position": "top"}, &out); msg != "" {
 		t.Fatal(msg)
 	}
-	if out.StoryID != "story-new-image" || out.Type != "image_with_text" {
+	if out.StoryID != "story-new-image" || out.Type != "image_with_text" || out.Image != "1920x1080 JPEG, center" {
 		t.Fatalf("photo: %+v", out)
 	}
+	// Cropped to the ev2b screen by default.
 	u := f.uploads[0]
 	if u.Fields["frame"] != testFrameID || u.Fields["type"] != "image_with_text" || u.Fields["text"] != "Fra hytta" ||
-		u.Fields["text_position"] != "top" || u.Fields["ttl"] != "172800" || u.Filename != "photo.png" ||
-		u.ContentType != "image/png" || u.Size != len(pngBytes) || u.RequestID == "" {
+		u.Fields["text_position"] != "top" || u.Fields["ttl"] != "172800" || u.Filename != "photo.jpg" ||
+		u.ContentType != "image/jpeg" || u.Width != 1920 || u.Height != 1080 || u.RequestID == "" {
 		t.Fatalf("upload: %+v", u)
 	}
 
 	// A photo by URL, to a named screen, without a caption.
 	img := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { w.Write(pngBytes) }))
 	defer img.Close()
-	if msg := callTool(t, cs, "post_photo", map[string]any{"image_url": img.URL + "/ferie.png", "frame_id": "frame-other"}, &out); msg != "" {
+	if msg := callTool(t, cs, "post_photo", map[string]any{"image_url": img.URL + "/ferie.png", "frame_id": "frame-other", "crop": "none"}, &out); msg != "" {
 		t.Fatal(msg)
 	}
 	u = f.uploads[1]
-	if u.Fields["frame"] != "frame-other" || u.Fields["type"] != "image" || u.Filename != "ferie.png" || u.Fields["text"] != "" {
-		t.Fatalf("upload by URL: %+v", u)
+	// crop none sends the file unchanged.
+	if u.Fields["frame"] != "frame-other" || u.Fields["type"] != "image" || u.Filename != "ferie.png" || u.Fields["text"] != "" ||
+		u.ContentType != "image/png" || u.Size != len(pngBytes) || out.Image != "none" {
+		t.Fatalf("upload by URL: %+v %+v", u, out)
+	}
+
+	// A screen of unknown model gets the app's default size.
+	if msg := callTool(t, cs, "post_photo", map[string]any{"image_base64": b64, "frame_id": "frame-other", "crop": "fit"}, &out); msg != "" {
+		t.Fatal(msg)
+	}
+	if u = f.uploads[2]; u.Width != 1280 || u.Height != 1024 || out.Image != "1280x1024 JPEG, fit" {
+		t.Fatalf("fit upload: %+v %+v", u, out)
 	}
 
 	var del deleteOut
@@ -170,13 +181,14 @@ func TestWriteTools(t *testing.T) {
 		{"image_base64": "not base64!"},
 		{"image_base64": base64.StdEncoding.EncodeToString([]byte("plain text"))},
 		{"image_base64": b64, "image_url": img.URL},
+		{"image_base64": b64, "crop": "stretch"},
 		{"image_base64": b64, "text_position": "left"},
 	} {
 		if msg := callTool(t, cs, "post_photo", bad, &out); msg == "" {
 			t.Fatalf("accepted %v", bad)
 		}
 	}
-	if len(f.uploads) != 2 || len(f.messages) != 1 {
+	if len(f.uploads) != 3 || len(f.messages) != 1 {
 		t.Fatal("a rejected call reached Komp")
 	}
 }

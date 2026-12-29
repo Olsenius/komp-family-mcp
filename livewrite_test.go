@@ -11,7 +11,9 @@ package main
 //	KOMP_EMAIL=... KOMP_PASSWORD=... go test -tags livewrite -run LiveWrite -count=1 -v .
 //
 // TestLiveWritePhoto also needs KOMP_TEST_IMAGE, the path of a JPEG, PNG, GIF or
-// WebP file, and optionally KOMP_TEST_IMAGE_TEXT for a caption.
+// WebP file, and optionally KOMP_TEST_IMAGE_TEXT for a caption and
+// KOMP_TEST_CROP (center, fit or none; default center). The photo is prepared
+// as post_photo does.
 import (
 	"context"
 	"encoding/base64"
@@ -133,9 +135,19 @@ func TestLiveWritePhoto(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	mode, err := cropMode(os.Getenv("KOMP_TEST_CROP"))
+	if err != nil {
+		t.Fatal(err)
+	}
 	ctx, c, familyID, frameID := liveWriteClient(t)
+	model := screenModel(ctx, c, frameID)
+	size := screenFor(model)
+	t.Logf("photo in: %s, %d kB; screen model %q, %s", img.ContentType, len(img.Data)>>10, model, size)
+	if img, err = prepareImage(img, mode, size); err != nil {
+		t.Fatal(err)
+	}
 	text := os.Getenv("KOMP_TEST_IMAGE_TEXT")
-	t.Logf("photo: %s, %d kB, caption: %t", img.ContentType, len(img.Data)>>10, text != "")
+	t.Logf("photo out: %s, %d kB, crop %s, caption: %t", img.ContentType, len(img.Data)>>10, mode, text != "")
 	postCheckDelete(t, ctx, c, familyID, frameID, func() (string, error) {
 		return c.PostImage(ctx, frameID, img, PostOptions{Text: text, TTLSeconds: liveWriteTTL})
 	})
