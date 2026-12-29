@@ -14,7 +14,7 @@ caption, and deleting a story are confirmed against a real account.
 |---|---|
 | `list_families` | The families on the account and their Komp screens (`frame_id`). |
 | `get_feed` | The family feed, newest first: id, screen, type, text, author's first name and times. |
-| `post_photo` | Put a photo on a screen, from an https URL or base64, with an optional caption. The photo is turned upright and cropped to the screen's resolution, like the app does (`crop`: `center`, `16:9`, `5:4`, `original`, `fit` or `none`). |
+| `post_photo` | Put a photo on a screen, from an https URL or base64, with an optional caption. The photo is turned upright and sized like the app does (`crop`: `original`, `16:9`, `5:4`, `center`, `fit` or `none`; default `original` on screens that support it, else `center`). |
 | `post_message` | Put a text message on a screen. |
 | `delete_story` | Remove a photo or message. |
 

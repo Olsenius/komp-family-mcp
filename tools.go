@@ -56,7 +56,7 @@ type photoIn struct {
 	Filename     string `json:"filename,omitempty" jsonschema:"file name to upload as (optional)"`
 	Text         string `json:"text,omitempty" jsonschema:"caption shown on the photo (optional)"`
 	TextPosition string `json:"text_position,omitempty" jsonschema:"which corner the caption goes in: top-left, top-right, bottom-left or bottom-right (default bottom-left)"`
-	Crop         string `json:"crop,omitempty" jsonschema:"how the photo is fitted to the screen: center (default) fills the screen's own format and cuts the edges; 16:9, 5:4 or original choose the shape like the app does, on screens that support it (aspect_ratios in list_families); fit shows the whole photo in the screen's format with black bars; none uploads it unchanged"`
+	Crop         string `json:"crop,omitempty" jsonschema:"how the photo is fitted to the screen. original keeps the photo's shape and 16:9 or 5:4 crop to that shape, like the app's choice, on screens that support it (aspect_ratios in list_families); center fills the screen's own format and cuts the edges; fit shows the whole photo in the screen's format with black bars; none uploads it unchanged. Default: original where supported, else center"`
 }
 
 type messageIn struct {
@@ -220,7 +220,7 @@ func newServer(a *app) *mcp.Server {
 				if err != nil {
 					return nil, postOut{}, err
 				}
-				prep, size, err := photoTarget(mode, screenInfo(ctx, c, frameID))
+				mode, prep, size, err := photoTarget(mode, screenInfo(ctx, c, frameID))
 				if err != nil {
 					return nil, postOut{}, err
 				}

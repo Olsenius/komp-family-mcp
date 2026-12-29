@@ -223,7 +223,7 @@ func TestPrepareRefusesHugePhotos(t *testing.T) {
 }
 
 func TestCropMode(t *testing.T) {
-	for in, want := range map[string]string{"": cropCenter, " Center ": cropCenter, "fit": cropFit, "NONE": cropNone} {
+	for in, want := range map[string]string{"": "", " Center ": cropCenter, "fit": cropFit, "NONE": cropNone} {
 		if got, err := cropMode(in); err != nil || got != want {
 			t.Fatalf("%q: %q %v", in, got, err)
 		}
@@ -309,14 +309,30 @@ func TestPhotoTarget(t *testing.T) {
 		{cropFit, oldScreen, cropFit, screenSize{1280, 1024}},
 		{cropNone, oldScreen, cropNone, screenSize{1280, 1024}},
 	} {
-		prep, size, err := photoTarget(c.mode, c.k)
+		_, prep, size, err := photoTarget(c.mode, c.k)
 		if err != nil || prep != c.prep || size != c.size {
 			t.Errorf("%s: %s %v %v", c.mode, prep, size, err)
 		}
 	}
 	for _, m := range []string{crop16x9, crop5x4, cropOriginal} {
-		if _, _, err := photoTarget(m, oldScreen); err == nil {
+		if _, _, _, err := photoTarget(m, oldScreen); err == nil {
 			t.Errorf("%s accepted on a screen without aspect ratios", m)
+		}
+	}
+}
+
+func TestPhotoTargetDefault(t *testing.T) {
+	for _, c := range []struct {
+		k    *Komp
+		used string
+	}{
+		{&Komp{Model: "ev2b", AspectRatios: true}, cropOriginal},
+		{&Komp{Model: "ev2", AspectRatios: false}, cropCenter},
+		{nil, cropCenter},
+	} {
+		used, _, _, err := photoTarget("", c.k)
+		if err != nil || used != c.used {
+			t.Errorf("%+v: %s %v", c.k, used, err)
 		}
 	}
 }

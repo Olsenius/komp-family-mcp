@@ -383,7 +383,7 @@ func TestPhotoAspectRatios(t *testing.T) {
 		{"16:9", 1920, 1080},
 		{"5:4", 1280, 1024},
 		{"original", 800, 600}, // never enlarged
-		{"", 1920, 1080},       // center: the screen's own format
+		{"", 800, 600},         // the default on this screen is original
 	} {
 		if msg := callTool(t, cs, "post_photo", map[string]any{"image_base64": photo, "crop": c.crop}, &out); msg != "" {
 			t.Fatalf("%s: %s", c.crop, msg)

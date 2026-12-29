@@ -12,7 +12,8 @@ package main
 //
 // TestLiveWritePhoto also needs KOMP_TEST_IMAGE, the path of a JPEG, PNG, GIF or
 // WebP file, and optionally KOMP_TEST_IMAGE_TEXT for a caption and
-// KOMP_TEST_CROP (center, fit or none; default center). The photo is prepared
+// KOMP_TEST_CROP (as post_photo's crop; default original on screens with
+// aspect ratios, else center). The photo is prepared
 // as post_photo does.
 import (
 	"bytes"
@@ -146,7 +147,7 @@ func TestLiveWritePhoto(t *testing.T) {
 	if k != nil {
 		t.Logf("screen model %q, aspect ratios: %t", k.Model, k.AspectRatios)
 	}
-	prep, size, err := photoTarget(mode, k)
+	mode, prep, size, err := photoTarget(mode, k)
 	if err != nil {
 		t.Fatal(err)
 	}

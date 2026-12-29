@@ -60,7 +60,7 @@ func screenFor(model string) screenSize {
 func cropMode(s string) (string, error) {
 	switch m := strings.ToLower(strings.TrimSpace(s)); m {
 	case "":
-		return cropCenter, nil
+		return "", nil // decided per screen by photoTarget
 	case cropCenter, crop16x9, crop5x4, cropOriginal, cropFit, cropNone:
 		return m, nil
 	default:
@@ -71,7 +71,22 @@ func cropMode(s string) (string, error) {
 // photoTarget decides how a photo is prepared for a screen. k is nil when the
 // screen is not found; then the app's default format is used and every
 // choice is allowed.
-func photoTarget(mode string, k *Komp) (prep string, size screenSize, err error) {
+//
+// The default (mode "") is original on screens that support aspect ratios,
+// which looked best in the app, and center elsewhere. It returns the mode used.
+func photoTarget(mode string, k *Komp) (used, prep string, size screenSize, err error) {
+	used, prep, size, err = mode, "", screenSize{}, nil
+	if mode == "" {
+		used = cropCenter
+		if k != nil && k.AspectRatios {
+			used = cropOriginal
+		}
+	}
+	prep, size, err = photoTargetFor(used, k)
+	return used, prep, size, err
+}
+
+func photoTargetFor(mode string, k *Komp) (prep string, size screenSize, err error) {
 	model := ""
 	if k != nil {
 		model = k.Model

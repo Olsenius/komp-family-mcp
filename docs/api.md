@@ -121,9 +121,9 @@ choose **5:4, original or 16:9** when picking a photo. The user's `ev2b` support
 
 | `crop` | Result |
 |---|---|
-| `center` (default) | Cropped to the screen's own format, as above |
+| `center` | Cropped to the screen's own format, as above. The default on screens without aspect ratios |
 | `16:9`, `5:4` | Cropped to 1920 × 1080 or 1280 × 1024; only on screens with aspect ratios |
-| `original` | The photo's own shape, at most 1920 on the long side, never enlarged (the server's choice); only on screens with aspect ratios |
+| `original` | The photo's own shape, at most 1920 on the long side, never enlarged (the server's choice); only on screens with aspect ratios, where it is the **default**: it looked best in the app (2026-12-29), until the family has chosen |
 | `fit` | The whole photo in the screen's format, with black bars |
 | `none` | Uploaded unchanged |
 
