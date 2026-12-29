@@ -117,8 +117,8 @@ func TestWriteTools(t *testing.T) {
 		t.Fatalf("message: %+v", out)
 	}
 	m := f.messages[0]
-	if m["frame"] != testFrameID || m["text"] != "Hei bestemor!" || m["type"] != "message" || m["ttl"] != "86400" ||
-		m["display_duration"] != "20" || m["private"] != false || len(m["request_id"].(string)) != 36 {
+	if m["frame"] != testFrameID || m["text"] != "Hei bestemor!" || m["type"] != "message" || m["ttl"] != float64(86400) ||
+		m["display_duration"] != float64(20) || m["private"] != false || len(m["request_id"].(string)) != 36 {
 		t.Fatalf("message body: %+v", m)
 	}
 
@@ -152,7 +152,7 @@ func TestWriteTools(t *testing.T) {
 	if msg := callTool(t, cs, "delete_story", map[string]any{"story_id": testStoryID}, &del); msg != "" {
 		t.Fatal(msg)
 	}
-	if len(f.deleted) != 1 || f.deleted[0] != testStoryID+"/media/frame/"+testFrameID {
+	if len(f.deleted) != 1 || f.deleted[0] != testFrameID+"/stories/"+testStoryID {
 		t.Fatalf("deleted: %v", f.deleted)
 	}
 

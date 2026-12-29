@@ -71,7 +71,7 @@ type postOut struct {
 
 type deleteIn struct {
 	StoryID string `json:"story_id" jsonschema:"story id from get_feed"`
-	FrameID string `json:"frame_id,omitempty" jsonschema:"the story's frame_id from get_feed; empty means the default screen"`
+	FrameID string `json:"frame_id,omitempty" jsonschema:"the frame_id of the Komp screen the story is on, from list_families; empty means the default screen"`
 }
 
 type deleteOut struct {

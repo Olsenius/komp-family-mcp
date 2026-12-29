@@ -183,8 +183,8 @@ func (f *fakeKomp) serve(w http.ResponseWriter, r *http.Request) {
 		in["request_id"] = r.Header.Get("Client-Request-ID")
 		f.messages = append(f.messages, in)
 		writeAny(w, 201, map[string]any{"story": map[string]any{"id": 5555}})
-	case r.Method == "DELETE" && strings.HasPrefix(p, stories+"/stories/"):
-		f.deleted = append(f.deleted, strings.TrimPrefix(p, stories+"/stories/"))
+	case r.Method == "DELETE" && strings.HasPrefix(p, stories+"/media/frame/"):
+		f.deleted = append(f.deleted, strings.TrimPrefix(p, stories+"/media/frame/"))
 		w.WriteHeader(204)
 	default:
 		io.Copy(io.Discard, r.Body)

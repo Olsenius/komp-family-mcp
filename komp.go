@@ -581,7 +581,9 @@ func (c *client) PostImage(ctx context.Context, frameID string, img Image, o Pos
 // PostMessage posts a text message to a Komp screen.
 func (c *client) PostMessage(ctx context.Context, frameID string, o PostOptions) (string, error) {
 	msg := map[string]any{
-		"type": "message", "text": o.Text, "ttl": o.ttl(), "display_duration": o.display(), "private": o.Private,
+		// JSON bodies take numbers; the multipart photo form sends the same fields as strings.
+		"type": "message", "text": o.Text, "ttl": orDefault(o.TTLSeconds, defaultTTL),
+		"display_duration": orDefault(o.DisplaySeconds, defaultDisplay), "private": o.Private,
 	}
 	if o.TextColor != "" {
 		msg["text_color"] = o.TextColor
@@ -598,8 +600,8 @@ func (c *client) PostMessage(ctx context.Context, frameID string, o PostOptions)
 
 // DeleteStory removes a story from a Komp screen.
 func (c *client) DeleteStory(ctx context.Context, storyID, frameID string) error {
-	path := "/stories/" + url.PathEscape(storyID) + "/media/frame/" + url.PathEscape(frameID)
-	return c.call(ctx, http.MethodDelete, c.ep.Stories, "/stories/{storyId}/media/frame/{frameId}", path, nil, nil)
+	path := "/media/frame/" + url.PathEscape(frameID) + "/stories/" + url.PathEscape(storyID)
+	return c.call(ctx, http.MethodDelete, c.ep.Stories, "/media/frame/{frameId}/stories/{storyId}", path, nil, nil)
 }
 
 // storyID reads the new story's id from a post answer, if there is one.
