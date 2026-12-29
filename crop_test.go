@@ -271,3 +271,74 @@ func TestPrepareAllOrientations(t *testing.T) {
 		}
 	}
 }
+
+func TestSupportsAspectRatios(t *testing.T) {
+	for _, c := range []struct {
+		model, version string
+		want           bool
+	}{
+		{"ev2b", "3.0.0", true},
+		{"ev3", "v3.12", true},
+		{"ev2", "10.1.0", true},
+		{"ev2b", "2.9.9", false},
+		{"ev1", "4.0.0", false},
+		{"ev2b", "", false},
+		{"", "3.1.0", true},
+	} {
+		if got := supportsAspectRatios(c.model, c.version); got != c.want {
+			t.Errorf("%s %s: %t", c.model, c.version, got)
+		}
+	}
+}
+
+func TestPhotoTarget(t *testing.T) {
+	newScreen := &Komp{Model: "ev2b", AspectRatios: true}
+	oldScreen := &Komp{Model: "ev2", AspectRatios: false}
+	for _, c := range []struct {
+		mode string
+		k    *Komp
+		prep string
+		size screenSize
+	}{
+		{cropCenter, newScreen, cropCenter, screenSize{1920, 1080}},
+		{cropCenter, oldScreen, cropCenter, screenSize{1280, 1024}},
+		{crop16x9, newScreen, cropCenter, screenSize{1920, 1080}},
+		{crop5x4, newScreen, cropCenter, screenSize{1280, 1024}},
+		{cropOriginal, newScreen, cropOriginal, screenSize{originalMax, originalMax}},
+		{crop16x9, nil, cropCenter, screenSize{1920, 1080}},
+		{cropFit, oldScreen, cropFit, screenSize{1280, 1024}},
+		{cropNone, oldScreen, cropNone, screenSize{1280, 1024}},
+	} {
+		prep, size, err := photoTarget(c.mode, c.k)
+		if err != nil || prep != c.prep || size != c.size {
+			t.Errorf("%s: %s %v %v", c.mode, prep, size, err)
+		}
+	}
+	for _, m := range []string{crop16x9, crop5x4, cropOriginal} {
+		if _, _, err := photoTarget(m, oldScreen); err == nil {
+			t.Errorf("%s accepted on a screen without aspect ratios", m)
+		}
+	}
+}
+
+func TestCropOriginalKeepsTheShape(t *testing.T) {
+	for _, c := range []struct {
+		w, h, ww, wh int
+	}{
+		{2400, 1800, 1920, 1440},
+		{1536, 2040, 1445, 1920},
+		{300, 400, 300, 400}, // small photos are not enlarged
+	} {
+		in := encodePNG(t, stripes(c.w, c.h, false, red, blue))
+		b := decode(t, must(prepareImage(in, cropOriginal, screenSize{originalMax, originalMax}))).Bounds()
+		if b.Dx() != c.ww || b.Dy() != c.wh {
+			t.Errorf("%dx%d: got %v, want %dx%d", c.w, c.h, b, c.ww, c.wh)
+		}
+	}
+	// Turned upright first: stored wide, shown tall.
+	data := jpegWithOrientation(t, stripes(400, 200, false, red, blue), 6, binary.BigEndian)
+	b := decode(t, must(prepareImage(Image{Data: data, ContentType: "image/jpeg"}, cropOriginal, screenSize{originalMax, originalMax}))).Bounds()
+	if b.Dx() != 200 || b.Dy() != 400 {
+		t.Fatalf("rotated: %v", b)
+	}
+}

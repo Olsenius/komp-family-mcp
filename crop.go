@@ -20,10 +20,16 @@ import (
 
 // Crop modes for post_photo.
 const (
-	cropCenter = "center" // fill the screen, cutting the edges that do not fit
-	cropFit    = "fit"    // show the whole photo, with black bars
-	cropNone   = "none"   // upload the photo unchanged
+	cropCenter   = "center"   // fill the screen's own format, cutting the edges that do not fit
+	crop16x9     = "16:9"     // like center, at 1920x1080 (screens with aspect ratios)
+	crop5x4      = "5:4"      // like center, at 1280x1024 (screens with aspect ratios)
+	cropOriginal = "original" // keep the photo's shape, at most 1920 on the long side (screens with aspect ratios)
+	cropFit      = "fit"      // show the whole photo in the screen's format, with black bars
+	cropNone     = "none"     // upload the photo unchanged
 )
+
+// originalMax is the longest side of a photo sent in its original shape.
+const originalMax = 1920
 
 // maxPixels refuses decoding photos that would use too much memory. Scaling
 // a 12-megapixel phone photo takes about 130 MB; 50 megapixels about 450 MB.
@@ -55,11 +61,36 @@ func cropMode(s string) (string, error) {
 	switch m := strings.ToLower(strings.TrimSpace(s)); m {
 	case "":
 		return cropCenter, nil
-	case cropCenter, cropFit, cropNone:
+	case cropCenter, crop16x9, crop5x4, cropOriginal, cropFit, cropNone:
 		return m, nil
 	default:
-		return "", errors.New("crop must be center, fit or none")
+		return "", errors.New("crop must be center, 16:9, 5:4, original, fit or none")
 	}
+}
+
+// photoTarget decides how a photo is prepared for a screen. k is nil when the
+// screen is not found; then the app's default format is used and every
+// choice is allowed.
+func photoTarget(mode string, k *Komp) (prep string, size screenSize, err error) {
+	model := ""
+	if k != nil {
+		model = k.Model
+	}
+	switch mode {
+	case crop16x9, crop5x4, cropOriginal:
+		if k != nil && !k.AspectRatios {
+			return "", screenSize{}, fmt.Errorf("this screen shows photos only as %s: use crop center or fit", screenFor(model))
+		}
+	}
+	switch mode {
+	case crop16x9:
+		return cropCenter, screenSize{1920, 1080}, nil
+	case crop5x4:
+		return cropCenter, screenSize{1280, 1024}, nil
+	case cropOriginal:
+		return cropOriginal, screenSize{originalMax, originalMax}, nil
+	}
+	return mode, screenFor(model), nil
 }
 
 // prepareImage turns a photo upright and crops or fits it to the screen, as
@@ -94,6 +125,12 @@ func prepareImage(img Image, mode string, size screenSize) (Image, error) {
 
 	var dst *image.RGBA
 	switch mode {
+	case cropOriginal: // keep the shape, never enlarge
+		w, h := uw, uh
+		if s := max(uw, uh); s > size.W {
+			w, h = max(uw*size.W/s, 1), max(uh*size.W/s, 1)
+		}
+		dst = scaleUpright(src, image.Rect(0, 0, uw, uh), w, h, o)
 	case cropFit:
 		dst = image.NewRGBA(image.Rect(0, 0, size.W, size.H))
 		draw.Draw(dst, dst.Bounds(), image.NewUniform(color.Black), image.Point{}, draw.Src)

@@ -55,6 +55,7 @@ type fakeKomp struct {
 	messages  []map[string]any
 	deleted   []string
 	komps     int
+	version   string // software_version of the screens
 }
 
 func fakeJWT(n int, exp time.Time) string {
@@ -64,7 +65,7 @@ func fakeJWT(n int, exp time.Time) string {
 }
 
 func newFakeKomp(t *testing.T) *fakeKomp {
-	f := &fakeKomp{t: t, ttl: time.Hour, komps: 1}
+	f := &fakeKomp{t: t, ttl: time.Hour, komps: 1, version: "1.2.3"}
 	f.srv = httptest.NewServer(http.HandlerFunc(f.serve))
 	t.Cleanup(f.srv.Close)
 	return f
@@ -142,7 +143,7 @@ func (f *fakeKomp) serve(w http.ResponseWriter, r *http.Request) {
 				id = fmt.Sprintf("frame-%d", i)
 			}
 			komps = append(komps, map[string]any{"id": 7 + i, "frame_id": id, "name": "Stua", "status": "online",
-				"product_code": "ev2b", "serial_number": "private-serial", "software_version": "1.2.3"})
+				"product_code": "ev2b", "serial_number": "private-serial", "software_version": f.version})
 		}
 		writeAny(w, 200, map[string]any{"id": testFamilyID, "name": "Bestemor", "komps": komps,
 			"users": []map[string]any{{"first_name": "Kari", "last_name": "private-lastname", "email": "private-email@example.test"}}})

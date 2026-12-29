@@ -315,6 +315,9 @@ type Komp struct {
 	Name    string `json:"name,omitempty"`
 	Status  string `json:"status,omitempty"`
 	Model   string `json:"model,omitempty"` // product_code, e.g. ev2b
+	// AspectRatios is true when the screen shows photos in 16:9, 5:4 or their
+	// original shape, not only in its own format.
+	AspectRatios bool `json:"aspect_ratios,omitempty"`
 }
 
 // Family is a Komp family with its screens.
@@ -335,6 +338,7 @@ type rawFamily struct {
 		Name    string          `json:"name"`
 		Status  string          `json:"status"`
 		Product string          `json:"product_code"`
+		Version string          `json:"software_version"`
 	} `json:"komps"`
 }
 
@@ -345,9 +349,34 @@ func (r rawFamily) family() Family {
 		if id == "" {
 			id = idString(k.ID)
 		}
-		f.Komps = append(f.Komps, Komp{FrameID: id, Name: k.Name, Status: k.Status, Model: k.Product})
+		f.Komps = append(f.Komps, Komp{FrameID: id, Name: k.Name, Status: k.Status, Model: k.Product,
+			AspectRatios: supportsAspectRatios(k.Product, k.Version)})
 	}
 	return f
+}
+
+// supportsAspectRatios mirrors the app: every model but ev1 with software
+// 3.0.0 or newer lets the sender choose 16:9, 5:4 or the original shape.
+func supportsAspectRatios(model, version string) bool {
+	if model == "ev1" {
+		return false
+	}
+	// Like semver.coerce: the first number in the version is the major version.
+	start := strings.IndexFunc(version, func(r rune) bool { return r >= '0' && r <= '9' })
+	if start < 0 {
+		return false
+	}
+	major := 0
+	for _, r := range version[start:] {
+		if r < '0' || r > '9' {
+			break
+		}
+		major = major*10 + int(r-'0')
+		if major > 1000 {
+			break
+		}
+	}
+	return major >= 3
 }
 
 // idString accepts ids sent as strings or numbers.

@@ -29,11 +29,18 @@ func TestLiveReadOnly(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	komps := 0
+	komps, aspect := 0, 0
+	models := map[string]int{}
 	for _, f := range families {
 		komps += len(f.Komps)
+		for _, k := range f.Komps {
+			models[k.Model]++
+			if k.AspectRatios {
+				aspect++
+			}
+		}
 	}
-	t.Logf("families: %d, Komp screens: %d", len(families), komps)
+	t.Logf("families: %d, Komp screens: %d, models %v, with aspect ratios: %d", len(families), komps, models, aspect)
 
 	id, err := resolveFamily(ctx, c, Settings{FamilyID: os.Getenv("KOMP_FAMILY_ID")}, "")
 	if err != nil {

@@ -1,9 +1,11 @@
 package main
 
 import (
+	"bytes"
 	"context"
 	"errors"
 	"fmt"
+	"image"
 	"strings"
 
 	"github.com/modelcontextprotocol/go-sdk/mcp"
@@ -54,7 +56,7 @@ type photoIn struct {
 	Filename     string `json:"filename,omitempty" jsonschema:"file name to upload as (optional)"`
 	Text         string `json:"text,omitempty" jsonschema:"caption shown on the photo (optional)"`
 	TextPosition string `json:"text_position,omitempty" jsonschema:"which corner the caption goes in: top-left, top-right, bottom-left or bottom-right (default bottom-left)"`
-	Crop         string `json:"crop,omitempty" jsonschema:"how the photo is fitted to the screen: center (default) fills the screen and cuts the edges, fit shows the whole photo with black bars, none uploads it unchanged"`
+	Crop         string `json:"crop,omitempty" jsonschema:"how the photo is fitted to the screen: center (default) fills the screen's own format and cuts the edges; 16:9, 5:4 or original choose the shape like the app does, on screens that support it (aspect_ratios in list_families); fit shows the whole photo in the screen's format with black bars; none uploads it unchanged"`
 }
 
 type messageIn struct {
@@ -218,8 +220,11 @@ func newServer(a *app) *mcp.Server {
 				if err != nil {
 					return nil, postOut{}, err
 				}
-				size := screenFor(screenModel(ctx, c, frameID))
-				if img, err = prepareImage(img, mode, size); err != nil {
+				prep, size, err := photoTarget(mode, screenInfo(ctx, c, frameID))
+				if err != nil {
+					return nil, postOut{}, err
+				}
+				if img, err = prepareImage(img, prep, size); err != nil {
 					return nil, postOut{}, err
 				}
 				id, err := c.PostImage(ctx, frameID, img, opts)
@@ -232,8 +237,8 @@ func newServer(a *app) *mcp.Server {
 				}
 				out := posted(frameID, id, typ)
 				out.Image = mode
-				if mode != cropNone {
-					out.Image = size.String() + " JPEG, " + mode
+				if cfg, _, err := image.DecodeConfig(bytes.NewReader(img.Data)); err == nil && mode != cropNone {
+					out.Image = fmt.Sprintf("%dx%d JPEG, %s", cfg.Width, cfg.Height, mode)
 				}
 				return nil, out, nil
 			})
@@ -303,21 +308,21 @@ func textPosition(s string) (string, error) {
 	return "", errors.New("text_position must be top-left, top-right, bottom-left or bottom-right")
 }
 
-// screenModel finds the model of a Komp screen, or "" when the families
-// cannot be read or the screen is not among them.
-func screenModel(ctx context.Context, c *client, frameID string) string {
+// screenInfo finds a Komp screen, or nil when the families cannot be read or
+// the screen is not among them.
+func screenInfo(ctx context.Context, c *client, frameID string) *Komp {
 	families, err := c.Families(ctx)
 	if err != nil {
-		return ""
+		return nil
 	}
 	for _, f := range families {
 		for _, k := range f.Komps {
 			if k.FrameID == frameID {
-				return k.Model
+				return &k
 			}
 		}
 	}
-	return ""
+	return nil
 }
 
 func posted(frameID, storyID, typ string) postOut {

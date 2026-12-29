@@ -15,8 +15,10 @@ package main
 // KOMP_TEST_CROP (center, fit or none; default center). The photo is prepared
 // as post_photo does.
 import (
+	"bytes"
 	"context"
 	"encoding/base64"
+	"image"
 	"os"
 	"path/filepath"
 	"testing"
@@ -140,11 +142,20 @@ func TestLiveWritePhoto(t *testing.T) {
 		t.Fatal(err)
 	}
 	ctx, c, familyID, frameID := liveWriteClient(t)
-	model := screenModel(ctx, c, frameID)
-	size := screenFor(model)
-	t.Logf("photo in: %s, %d kB; screen model %q, %s", img.ContentType, len(img.Data)>>10, model, size)
-	if img, err = prepareImage(img, mode, size); err != nil {
+	k := screenInfo(ctx, c, frameID)
+	if k != nil {
+		t.Logf("screen model %q, aspect ratios: %t", k.Model, k.AspectRatios)
+	}
+	prep, size, err := photoTarget(mode, k)
+	if err != nil {
 		t.Fatal(err)
+	}
+	t.Logf("photo in: %s, %d kB", img.ContentType, len(img.Data)>>10)
+	if img, err = prepareImage(img, prep, size); err != nil {
+		t.Fatal(err)
+	}
+	if cfg, _, err := image.DecodeConfig(bytes.NewReader(img.Data)); err == nil {
+		t.Logf("photo out: %dx%d", cfg.Width, cfg.Height)
 	}
 	text := os.Getenv("KOMP_TEST_IMAGE_TEXT")
 	t.Logf("photo out: %s, %d kB, crop %s, caption: %t", img.ContentType, len(img.Data)>>10, mode, text != "")

@@ -5,6 +5,7 @@ import (
 	"context"
 	"encoding/base64"
 	"encoding/json"
+	"fmt"
 	"io"
 	"log/slog"
 	"net/http"
@@ -189,6 +190,10 @@ func TestWriteTools(t *testing.T) {
 			t.Fatalf("accepted %v", bad)
 		}
 	}
+	// This screen's software is too old for the app's format choice.
+	if msg := callTool(t, cs, "post_photo", map[string]any{"image_base64": b64, "crop": "16:9"}, &out); !strings.Contains(msg, "only as 1920x1080") {
+		t.Fatalf("16:9 on an old screen: %q", msg)
+	}
 	if len(f.uploads) != 3 || len(f.messages) != 1 {
 		t.Fatal("a rejected call reached Komp")
 	}
@@ -353,4 +358,39 @@ func TestConfigAPI(t *testing.T) {
 		t.Fatalf("check: %d %s", code, data)
 	}
 	assertNoPrivate(t, "health", data)
+}
+
+func TestPhotoAspectRatios(t *testing.T) {
+	f := newFakeKomp(t)
+	f.version = "3.4.1"
+	cs := connect(t, newTestApp(t, f, false))
+
+	var fams familiesOut
+	if msg := callTool(t, cs, "list_families", map[string]any{}, &fams); msg != "" {
+		t.Fatal(msg)
+	}
+	if k := fams.Families[0].Komps[0]; k.Model != "ev2b" || !k.AspectRatios {
+		t.Fatalf("komp: %+v", k)
+	}
+
+	// A wide 4:3 photo.
+	photo := base64.StdEncoding.EncodeToString(encodePNG(t, stripes(800, 600, false, red, green)).Data)
+	var out postOut
+	for _, c := range []struct {
+		crop          string
+		width, height int
+	}{
+		{"16:9", 1920, 1080},
+		{"5:4", 1280, 1024},
+		{"original", 800, 600}, // never enlarged
+		{"", 1920, 1080},       // center: the screen's own format
+	} {
+		if msg := callTool(t, cs, "post_photo", map[string]any{"image_base64": photo, "crop": c.crop}, &out); msg != "" {
+			t.Fatalf("%s: %s", c.crop, msg)
+		}
+		u := f.uploads[len(f.uploads)-1]
+		if u.Width != c.width || u.Height != c.height || !strings.HasPrefix(out.Image, fmt.Sprintf("%dx%d JPEG", c.width, c.height)) {
+			t.Fatalf("%s: upload %dx%d, %q", c.crop, u.Width, u.Height, out.Image)
+		}
+	}
 }
