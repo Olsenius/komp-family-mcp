@@ -8,7 +8,7 @@ reverse-engineered from the Android app `com.noisolation.ev1.release` **v2.20.0
 Status: **statically derived**, partly confirmed. On 2026-12-29 the read-only live test
 (`task komp:live` in mcp-workspace) passed against a real production account: login,
 token refresh, the family list with its Komp screens, and the feed. Those parts are
-marked "confirmed" below; posting a message and deleting a story were confirmed the
+marked "confirmed" below; posting a message, posting a cropped photo with a caption and deleting a story were confirmed the
 same day with `task komp:live:write`. The rest is still derived from the app. Update this file when behaviour is confirmed or changes.
 
 ## Environments
@@ -125,16 +125,16 @@ stories.
 
 | Action | Method | Path | Body |
 |---|---|---|---|
-| Photo | `POST` | `{stories}/media/frame/{frameId}/image` | multipart: `file`, `type` (`image` or `image_with_text`), `ttl`, `display_duration`, and with a caption `text`, `text_color`, `background_color`, `text_position` (`top`, `center`, `bottom`) |
+| Photo (**confirmed**) | `POST` | `{stories}/media/frame/{frameId}/image` | multipart: `file`, `type` (`image` or `image_with_text`), `ttl`, `display_duration`, and with a caption `text`, `text_color`, `background_color`, `text_position` (`topLeft`, `topRight`, `bottomLeft`, `bottomRight`; anything else is refused with HTTP 400; the app's default is `bottomLeft`) |
 | Message (**confirmed**) | `POST` | `{stories}/media/frame/{frameId}/message` | JSON: `type`, `text`, `ttl`, `private`, `display_duration`, `background_color`, `text_color` |
 | Edit | `PATCH` | `{stories}/stories/{storyId}/media/frame/{frameId}` | `type`, `background_color`, `display_duration`, `private`, `scheduled_at`, `text`, `text_color`, `text_position`, `ttl` |
 | Delete | `DELETE` | `{stories}/media/frame/{frameId}/stories/{storyId}` (**confirmed**; the reverse order answers 404) | – |
 | Like / unlike | `POST` / `DELETE` | `{stories}/families/{familyId}/stories/{storyId}/likes` | – |
 | Comments | `GET` | `{stories}/families/{familyId}/stories/{storyId}/comments` | – |
 
-The app treats HTTP 200 and 409 on upload as done. For messages the server finds the
-story id in the answer (`id` or `story.id`; confirmed 2026-12-29). For photos the
-answer's shape is not confirmed, and the server otherwise says to check the feed.
+The app treats HTTP 200 and 409 on upload as done. The server finds the story id
+in the answer (`id` or `story.id`) for both messages and photos (confirmed
+2026-12-29), and otherwise says to check the feed.
 Whether `private` is accepted on photo uploads is not confirmed (the app sends it
 only with messages and edits).
 
