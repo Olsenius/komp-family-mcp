@@ -53,7 +53,7 @@ type photoIn struct {
 	ImageBase64  string `json:"image_base64,omitempty" jsonschema:"the photo as base64 (or a data: URL), instead of image_url"`
 	Filename     string `json:"filename,omitempty" jsonschema:"file name to upload as (optional)"`
 	Text         string `json:"text,omitempty" jsonschema:"caption shown on the photo (optional)"`
-	TextPosition string `json:"text_position,omitempty" jsonschema:"where the caption goes: top, center or bottom (default bottom)"`
+	TextPosition string `json:"text_position,omitempty" jsonschema:"which corner the caption goes in: top-left, top-right, bottom-left or bottom-right (default bottom-left)"`
 	Crop         string `json:"crop,omitempty" jsonschema:"how the photo is fitted to the screen: center (default) fills the screen and cuts the edges, fit shows the whole photo with black bars, none uploads it unchanged"`
 }
 
@@ -199,11 +199,8 @@ func newServer(a *app) *mcp.Server {
 				if opts.Text, err = checkText(in.Text, false); err != nil {
 					return nil, postOut{}, err
 				}
-				switch pos := strings.ToLower(strings.TrimSpace(in.TextPosition)); pos {
-				case "", "top", "center", "bottom":
-					opts.TextPosition = pos
-				default:
-					return nil, postOut{}, errors.New("text_position must be top, center or bottom")
+				if opts.TextPosition, err = textPosition(in.TextPosition); err != nil {
+					return nil, postOut{}, err
 				}
 				mode, err := cropMode(in.Crop)
 				if err != nil {
@@ -285,6 +282,25 @@ func newServer(a *app) *mcp.Server {
 			})
 	}
 	return s
+}
+
+// textPosition maps a caption corner to Komp's value. Komp accepts only
+// topLeft, topRight, bottomLeft and bottomRight.
+func textPosition(s string) (string, error) {
+	k := strings.NewReplacer("-", "", "_", "", " ", "").Replace(strings.ToLower(strings.TrimSpace(s)))
+	switch k {
+	case "":
+		return "", nil
+	case "topleft":
+		return "topLeft", nil
+	case "topright":
+		return "topRight", nil
+	case "bottomleft":
+		return "bottomLeft", nil
+	case "bottomright":
+		return "bottomRight", nil
+	}
+	return "", errors.New("text_position must be top-left, top-right, bottom-left or bottom-right")
 }
 
 // screenModel finds the model of a Komp screen, or "" when the families

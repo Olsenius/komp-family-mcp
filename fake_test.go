@@ -180,12 +180,28 @@ func (f *fakeKomp) serve(w http.ResponseWriter, r *http.Request) {
 				file.Close()
 			}
 		}
+		// Like Komp: only these caption corners are accepted.
+		switch u.Fields["text_position"] {
+		case "", "topLeft", "topRight", "bottomLeft", "bottomRight":
+		default:
+			writeAny(w, 400, map[string]any{"message": "request/body/text_position must be equal to one of the allowed values"})
+			return
+		}
 		f.uploads = append(f.uploads, u)
 		writeAny(w, 201, map[string]any{"id": "story-new-image", "content": map[string]any{"source": "https://cdn.example.test/private-photo.jpg"}})
 	case r.Method == "POST" && strings.HasPrefix(p, stories+"/media/frame/") && strings.HasSuffix(p, "/message"):
 		var in map[string]any
 		if r.Header.Get("Content-Type") != "application/json" || json.NewDecoder(r.Body).Decode(&in) != nil {
 			writeAny(w, 400, map[string]any{"message": "not JSON"})
+			return
+		}
+		// Like Komp: the JSON body takes numbers.
+		if _, ok := in["ttl"].(float64); !ok {
+			writeAny(w, 400, map[string]any{"message": "request/body/ttl must be number"})
+			return
+		}
+		if _, ok := in["display_duration"].(float64); !ok {
+			writeAny(w, 400, map[string]any{"message": "request/body/display_duration must be number"})
 			return
 		}
 		in["frame"] = strings.TrimSuffix(strings.TrimPrefix(p, stories+"/media/frame/"), "/message")

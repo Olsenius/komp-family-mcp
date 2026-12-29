@@ -507,7 +507,7 @@ func (c *client) Feed(ctx context.Context, familyID string, offset, limit int) (
 // defaults: shown for 48 hours, 20 seconds at a time.
 type PostOptions struct {
 	Text            string
-	TextPosition    string // top, center or bottom
+	TextPosition    string // topLeft, topRight, bottomLeft or bottomRight
 	TextColor       string
 	BackgroundColor string
 	TTLSeconds      int
@@ -550,7 +550,7 @@ func (c *client) PostImage(ctx context.Context, frameID string, img Image, o Pos
 	}
 	fields := [][2]string{{"type", typ}, {"ttl", o.ttl()}, {"display_duration", o.display()}, {"private", strconv.FormatBool(o.Private)}}
 	if o.Text != "" {
-		fields = append(fields, [2]string{"text", o.Text}, [2]string{"text_position", orString(o.TextPosition, "bottom")})
+		fields = append(fields, [2]string{"text", o.Text}, [2]string{"text_position", orString(o.TextPosition, "bottomLeft")})
 		if o.TextColor != "" {
 			fields = append(fields, [2]string{"text_color", o.TextColor})
 		}

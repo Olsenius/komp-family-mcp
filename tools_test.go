@@ -124,7 +124,7 @@ func TestWriteTools(t *testing.T) {
 
 	// A photo by base64, with a caption.
 	b64 := base64.StdEncoding.EncodeToString(pngBytes)
-	if msg := callTool(t, cs, "post_photo", map[string]any{"image_base64": "data:image/png;base64," + b64, "text": "Fra hytta", "text_position": "top"}, &out); msg != "" {
+	if msg := callTool(t, cs, "post_photo", map[string]any{"image_base64": "data:image/png;base64," + b64, "text": "Fra hytta", "text_position": "top-right"}, &out); msg != "" {
 		t.Fatal(msg)
 	}
 	if out.StoryID != "story-new-image" || out.Type != "image_with_text" || out.Image != "1920x1080 JPEG, center" {
@@ -133,7 +133,7 @@ func TestWriteTools(t *testing.T) {
 	// Cropped to the ev2b screen by default.
 	u := f.uploads[0]
 	if u.Fields["frame"] != testFrameID || u.Fields["type"] != "image_with_text" || u.Fields["text"] != "Fra hytta" ||
-		u.Fields["text_position"] != "top" || u.Fields["ttl"] != "172800" || u.Filename != "photo.jpg" ||
+		u.Fields["text_position"] != "topRight" || u.Fields["ttl"] != "172800" || u.Filename != "photo.jpg" ||
 		u.ContentType != "image/jpeg" || u.Width != 1920 || u.Height != 1080 || u.RequestID == "" {
 		t.Fatalf("upload: %+v", u)
 	}
@@ -183,6 +183,7 @@ func TestWriteTools(t *testing.T) {
 		{"image_base64": b64, "image_url": img.URL},
 		{"image_base64": b64, "crop": "stretch"},
 		{"image_base64": b64, "text_position": "left"},
+		{"image_base64": b64, "text_position": "center"},
 	} {
 		if msg := callTool(t, cs, "post_photo", bad, &out); msg == "" {
 			t.Fatalf("accepted %v", bad)
